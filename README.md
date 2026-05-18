@@ -28,10 +28,3 @@ O app consulta a PokéAPI diretamente no navegador. Na primeira carga ele combin
 
 O Cobbleverse usa `cobbleverse-spawns.json`, gerado a partir de um snapshot da página pública da Lumyverse em 17/05/2026: <https://www.lumyverse.com/cobbleverse/all-pokemon-spawn-in-cobbleverse/>.
 
-## Próximas etapas
-
-- Etapa 10: moveset builder com cobertura real por golpes para ligar Pokédex, ficha, rankings e team builder.
-- Etapa 11: calculadora de dano com movimento, atacante, defensor, natureza, EVs e modificadores principais.
-- Etapa 12: calculadora de captura com chance por Poké Ball, HP restante e status como paralisia, sono, congelamento, queimadura ou veneno para todos os Pokémon.
-- Etapa 13: itens, com lista completa de itens e recomendações de item por Pokémon dentro do team builder.
-- Refinar disponibilidade por versão com exceções/exclusivos quando for necessário ir além das Pokédexes oficiais da PokéAPI.
