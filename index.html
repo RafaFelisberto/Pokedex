@@ -1,0 +1,621 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pokédex Explorer</title>
+    <link rel="preconnect" href="https://pokeapi.co" />
+    <link rel="preconnect" href="https://raw.githubusercontent.com" />
+    <link rel="stylesheet" href="styles.css?v=12" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="Pokédex Explorer">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span>
+            <strong>Pokédex</strong>
+            <small>Explorer</small>
+          </span>
+        </a>
+
+        <nav class="main-tabs" aria-label="Etapas do aplicativo">
+          <button class="tab is-active" type="button" data-section="pokedex">Pokédex</button>
+          <button class="tab" type="button" data-section="detail">Ficha</button>
+          <button class="tab" type="button" data-section="team">Times</button>
+          <button class="tab" type="button" data-section="compare">Comparar</button>
+          <button class="tab" type="button" data-section="rankings">Rankings</button>
+          <button class="tab" type="button" data-section="timeline">Timeline</button>
+          <button class="tab" type="button" data-section="cobbleverse">Cobbleverse</button>
+          <button class="tab" type="button" data-section="games">Jogos</button>
+        </nav>
+
+        <div class="cache-pill" id="cacheStatus" aria-live="polite">
+          <span class="status-dot"></span>
+          Cache local
+        </div>
+      </header>
+
+      <main class="workspace" id="pokedexWorkspace">
+        <aside class="filter-panel" aria-label="Filtros da Pokédex">
+          <div class="panel-heading">
+            <span>Filtros</span>
+            <button class="text-button" id="clearFilters" type="button">Limpar</button>
+          </div>
+
+          <label class="search-box" for="searchInput">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d="m21 21-4.3-4.3m1.3-5.2a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0Z" />
+            </svg>
+            <input id="searchInput" type="search" placeholder="Buscar por nome ou número" autocomplete="off" />
+          </label>
+
+          <section class="filter-group" aria-labelledby="generationLabel">
+            <div class="filter-label" id="generationLabel">Geração</div>
+            <div class="generation-list" id="generationFilters"></div>
+          </section>
+
+          <section class="filter-group" aria-labelledby="typeLabel">
+            <div class="filter-label" id="typeLabel">Tipo</div>
+            <div class="type-grid" id="typeFilters"></div>
+          </section>
+        </aside>
+
+        <section class="content-panel" aria-label="Lista de Pokémon">
+          <div class="content-header">
+            <div>
+              <p class="eyeline">Lista + busca</p>
+              <h1>1025+ Pokémon</h1>
+              <p class="summary" id="resultSummary">Carregando dados da PokéAPI...</p>
+            </div>
+
+            <div class="view-actions">
+              <button class="icon-button" id="refreshData" type="button" aria-label="Atualizar dados da PokéAPI" title="Atualizar dados">
+                <svg aria-hidden="true" viewBox="0 0 24 24">
+                  <path d="M20 11a8.1 8.1 0 0 0-15.5-2M4 5v4h4m-4 4a8.1 8.1 0 0 0 15.5 2M20 19v-4h-4" />
+                </svg>
+              </button>
+              <div class="segmented-control" role="group" aria-label="Modo de exibição">
+                <button class="is-selected" type="button" data-view="grid">Grade</button>
+                <button type="button" data-view="list">Lista</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="progress-wrap" id="loadingProgress" hidden>
+            <div class="progress-track">
+              <span class="progress-bar" id="progressBar"></span>
+            </div>
+            <span id="progressText">Preparando cache...</span>
+          </div>
+
+          <div class="empty-state" id="emptyState" hidden>
+            <strong>Nenhum Pokémon encontrado</strong>
+            <span>Ajuste a busca, geração ou tipo para voltar a explorar.</span>
+          </div>
+
+          <div class="pokemon-grid" id="pokemonGrid" aria-live="polite"></div>
+        </section>
+      </main>
+
+      <main class="team-workspace" id="teamWorkspace" hidden>
+        <section class="content-panel team-panel" aria-label="Construtor de times">
+          <div class="content-header">
+            <div>
+              <p class="eyeline">Team builder</p>
+              <h1>Time de 6</h1>
+              <p class="summary" id="teamSummary">Monte um time a partir da Pokédex e acompanhe cobertura, riscos defensivos e tipos repetidos.</p>
+            </div>
+
+            <div class="view-actions">
+              <button class="icon-button" id="clearTeam" type="button" aria-label="Limpar time" title="Limpar time">
+                <svg aria-hidden="true" viewBox="0 0 24 24">
+                  <path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14" />
+                </svg>
+              </button>
+              <button class="primary-button" id="saveTeam" type="button">Salvar time</button>
+            </div>
+          </div>
+
+          <label class="team-name-field" for="teamNameInput">
+            <span>Nome do time</span>
+            <input id="teamNameInput" type="text" maxlength="36" placeholder="Ex.: Liga Paldea" autocomplete="off" />
+          </label>
+
+          <div class="team-slots" id="teamSlots" aria-live="polite"></div>
+        </section>
+
+        <aside class="team-side-panel" aria-label="Análise do time">
+          <section class="analysis-card">
+            <div class="section-title">
+              <h2>Cobertura</h2>
+              <span id="coverageCount">0/18</span>
+            </div>
+            <div id="teamCoverage" class="team-analysis-list"></div>
+          </section>
+
+          <section class="analysis-card">
+            <div class="section-title">
+              <h2>Fraquezas</h2>
+              <span>Time inteiro</span>
+            </div>
+            <div id="teamWeaknesses" class="team-analysis-list"></div>
+          </section>
+
+          <section class="analysis-card">
+            <div class="section-title">
+              <h2>Tipos</h2>
+              <span>Composição</span>
+            </div>
+            <div id="teamTypeMix" class="type-mix"></div>
+          </section>
+
+          <section class="analysis-card">
+            <div class="section-title">
+              <h2>Times salvos</h2>
+              <span id="savedTeamCount">0</span>
+            </div>
+            <div id="savedTeams" class="saved-teams"></div>
+          </section>
+        </aside>
+      </main>
+
+      <main class="game-workspace" id="gameWorkspace" hidden>
+        <aside class="filter-panel game-filter-panel" aria-label="Filtros por jogo">
+          <div class="panel-heading">
+            <span>Versões</span>
+            <button class="text-button" id="clearGameFilter" type="button">Todos</button>
+          </div>
+
+          <label class="search-box" for="gameSearchInput">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d="m21 21-4.3-4.3m1.3-5.2a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0Z" />
+            </svg>
+            <input id="gameSearchInput" type="search" placeholder="Buscar jogo ou geração" autocomplete="off" />
+          </label>
+
+          <div class="game-list" id="gameFilters"></div>
+        </aside>
+
+        <section class="content-panel" aria-label="Pokédex filtrada por jogo">
+          <div class="content-header">
+            <div>
+              <p class="eyeline">Filtros por jogo</p>
+              <h1 id="gameTitle">Todos os jogos</h1>
+              <p class="summary" id="gameSummary">Selecione uma versão para filtrar a Pokédex pelos Pokémon catalogados nessa Pokédex de jogo.</p>
+            </div>
+
+            <div class="view-actions">
+              <button class="icon-button" id="syncGameToPokedex" type="button" aria-label="Ver resultado na Pokédex" title="Ver resultado na Pokédex">
+                <svg aria-hidden="true" viewBox="0 0 24 24">
+                  <path d="M5 12h14m-6-6 6 6-6 6" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="progress-wrap" id="gameLoadingProgress" hidden>
+            <div class="progress-track">
+              <span class="progress-bar" id="gameProgressBar"></span>
+            </div>
+            <span id="gameProgressText">Carregando versão...</span>
+          </div>
+
+          <div class="game-source-line" id="gameSourceLine">Fonte: PokéAPI version-group + pokedex.</div>
+
+          <div class="empty-state" id="gameEmptyState" hidden>
+            <strong>Nenhum Pokémon encontrado</strong>
+            <span>Combine outro jogo, geração, tipo ou busca para ajustar o resultado.</span>
+          </div>
+
+          <div class="pokemon-grid" id="gamePokemonGrid" aria-live="polite"></div>
+        </section>
+      </main>
+
+      <main class="compare-workspace" id="compareWorkspace" hidden>
+        <section class="content-panel compare-panel" aria-label="Comparador de Pokémon">
+          <div class="content-header">
+            <div>
+              <p class="eyeline">Comparação e análise</p>
+              <h1>Comparar até 4</h1>
+              <p class="summary" id="compareSummary">Adicione Pokémon pela lista ou pela ficha para comparar stats, tipos e fraquezas lado a lado.</p>
+            </div>
+
+            <div class="view-actions">
+              <button class="icon-button" id="clearCompare" type="button" aria-label="Limpar comparação" title="Limpar comparação">
+                <svg aria-hidden="true" viewBox="0 0 24 24">
+                  <path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14" />
+                </svg>
+              </button>
+              <button class="primary-button" id="compareFromTeam" type="button">Usar time</button>
+            </div>
+          </div>
+
+          <div class="compare-slots" id="compareSlots" aria-live="polite"></div>
+
+          <section class="compare-radar-card">
+            <div class="section-title">
+              <h2>Radar sobreposto</h2>
+              <span id="compareRadarCount">0/4</span>
+            </div>
+            <div id="compareRadar" class="compare-radar"></div>
+          </section>
+
+          <section class="compare-table-card">
+            <div class="section-title">
+              <h2>Stats lado a lado</h2>
+              <span>Base stats</span>
+            </div>
+            <div id="compareStatsTable" class="compare-stats-table"></div>
+          </section>
+        </section>
+
+        <aside class="compare-side-panel" aria-label="Análise da comparação">
+          <section class="analysis-card">
+            <div class="section-title">
+              <h2>Destaques</h2>
+              <span>Vantagens</span>
+            </div>
+            <div id="compareHighlights" class="compare-insight-list"></div>
+          </section>
+
+          <section class="analysis-card">
+            <div class="section-title">
+              <h2>Fraquezas</h2>
+              <span>Entre selecionados</span>
+            </div>
+            <div id="compareWeaknesses" class="team-analysis-list"></div>
+          </section>
+        </aside>
+      </main>
+
+      <main class="ranking-workspace" id="rankingWorkspace" hidden>
+        <aside class="filter-panel ranking-filter-panel" aria-label="Filtros do ranking">
+          <div class="panel-heading">
+            <span>Rankings</span>
+            <button class="text-button" id="resetRankingFilters" type="button">Resetar</button>
+          </div>
+
+          <label class="select-field" for="rankingModeSelect">
+            <span>Métrica / função</span>
+            <select id="rankingModeSelect"></select>
+          </label>
+
+          <label class="select-field" for="rankingTypeSelect">
+            <span>Tipo</span>
+            <select id="rankingTypeSelect"></select>
+          </label>
+
+          <label class="select-field" for="rankingGenerationSelect">
+            <span>Geração</span>
+            <select id="rankingGenerationSelect"></select>
+          </label>
+
+          <label class="select-field" for="rankingLimitSelect">
+            <span>Quantidade</span>
+            <select id="rankingLimitSelect">
+              <option value="10">Top 10</option>
+              <option value="25" selected>Top 25</option>
+              <option value="50">Top 50</option>
+            </select>
+          </label>
+
+          <button class="primary-button ranking-run-button" id="refreshRanking" type="button">Gerar ranking</button>
+
+          <p class="ranking-note">
+            O primeiro ranking busca base stats sob demanda e salva o resumo localmente para as próximas consultas.
+          </p>
+        </aside>
+
+        <section class="content-panel ranking-panel" aria-label="Ranking de base stats">
+          <div class="content-header">
+            <div>
+              <p class="eyeline">Ranking e análise</p>
+              <h1>Base stats por recorte</h1>
+              <p class="summary" id="rankingSummary">Escolha tipo, geração e função para descobrir os maiores destaques.</p>
+            </div>
+
+            <div class="view-actions ranking-actions">
+              <button class="secondary-button" id="rankingCompareTop" type="button">Comparar top 4</button>
+            </div>
+          </div>
+
+          <div class="progress-wrap" id="rankingLoadingProgress" hidden>
+            <div class="progress-track">
+              <span class="progress-bar" id="rankingProgressBar"></span>
+            </div>
+            <span id="rankingProgressText">Preparando ranking...</span>
+          </div>
+
+          <div class="ranking-source-line" id="rankingSourceLine">Fonte: PokéAPI pokemon/{id}, com cache local de stats.</div>
+
+          <div class="ranking-highlights" id="rankingHighlights"></div>
+
+          <div class="empty-state" id="rankingEmptyState">
+            <strong>Nenhum ranking gerado</strong>
+            <span>Use os filtros e gere um ranking para ver os melhores Pokémon do recorte.</span>
+          </div>
+
+          <div class="ranking-table" id="rankingTable"></div>
+        </section>
+      </main>
+
+      <main class="timeline-workspace" id="timelineWorkspace" hidden>
+        <aside class="filter-panel timeline-filter-panel" aria-label="Filtros da timeline">
+          <div class="panel-heading">
+            <span>Timeline</span>
+            <button class="text-button" id="resetTimelineFilters" type="button">Resetar</button>
+          </div>
+
+          <label class="select-field" for="timelineGenerationSelect">
+            <span>Espécies</span>
+            <select id="timelineGenerationSelect"></select>
+          </label>
+
+          <label class="select-field" for="timelineCategorySelect">
+            <span>Forma</span>
+            <select id="timelineCategorySelect"></select>
+          </label>
+
+          <button class="primary-button timeline-scan-button" id="scanTimelineForms" type="button">Catalogar formas</button>
+
+          <p class="ranking-note">
+            A catalogação busca `pokemon-species` sob demanda para descobrir variantes e inferir em qual geração cada forma entrou.
+          </p>
+        </aside>
+
+        <section class="content-panel timeline-panel" aria-label="Timeline evolutiva">
+          <div class="content-header">
+            <div>
+              <p class="eyeline">História evolutiva</p>
+              <h1>Timeline de espécies e formas</h1>
+              <p class="summary" id="timelineSummary">Veja a progressão das gerações e catalogue formas regionais, Mega, Gigantamax e especiais.</p>
+            </div>
+
+            <div class="view-actions timeline-actions">
+              <button class="secondary-button" id="timelineGoPokedex" type="button">Ver na Pokédex</button>
+            </div>
+          </div>
+
+          <div class="progress-wrap" id="timelineLoadingProgress" hidden>
+            <div class="progress-track">
+              <span class="progress-bar" id="timelineProgressBar"></span>
+            </div>
+            <span id="timelineProgressText">Catalogando formas...</span>
+          </div>
+
+          <div class="timeline-stat-grid" id="timelineStats"></div>
+          <div class="timeline-list" id="timelineList"></div>
+
+          <section class="timeline-forms-panel">
+            <div class="section-title">
+              <h2>Formas catalogadas</h2>
+              <span id="timelineFormsCount">0</span>
+            </div>
+
+            <div class="empty-state" id="timelineFormsEmpty">
+              <strong>Nenhuma forma catalogada ainda</strong>
+              <span>Escolha uma geração de espécies e clique em Catalogar formas.</span>
+            </div>
+
+            <div class="timeline-form-grid" id="timelineFormsGrid"></div>
+          </section>
+        </section>
+      </main>
+
+      <main class="cobbleverse-workspace" id="cobbleverseWorkspace" hidden>
+        <aside class="filter-panel cobbleverse-filter-panel" aria-label="Filtros do Cobbleverse">
+          <div class="panel-heading">
+            <span>Cobbleverse</span>
+            <button class="text-button" id="resetCobbleverseFilters" type="button">Resetar</button>
+          </div>
+
+          <label class="search-box" for="cobbleverseSearchInput">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d="m21 21-4.3-4.3m1.3-5.2a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0Z" />
+            </svg>
+            <input id="cobbleverseSearchInput" type="search" placeholder="Buscar Pokémon, bioma ou condição" autocomplete="off" />
+          </label>
+
+          <label class="select-field" for="cobbleverseGenerationSelect">
+            <span>Geração</span>
+            <select id="cobbleverseGenerationSelect"></select>
+          </label>
+
+          <label class="select-field" for="cobbleverseRaritySelect">
+            <span>Raridade</span>
+            <select id="cobbleverseRaritySelect"></select>
+          </label>
+
+          <label class="select-field" for="cobbleverseSourceSelect">
+            <span>Fonte / mod</span>
+            <select id="cobbleverseSourceSelect"></select>
+          </label>
+
+          <label class="select-field" for="cobbleverseHabitatSelect">
+            <span>Ambiente</span>
+            <select id="cobbleverseHabitatSelect"></select>
+          </label>
+
+          <a class="secondary-button cobbleverse-source-button" href="https://www.lumyverse.com/cobbleverse/all-pokemon-spawn-in-cobbleverse/" target="_blank" rel="noreferrer">
+            Fonte Lumyverse
+          </a>
+        </aside>
+
+        <section class="content-panel cobbleverse-panel" aria-label="Localizações do Cobbleverse">
+          <div class="content-header">
+            <div>
+              <p class="eyeline">Cobbleverse</p>
+              <h1>Spawns e localizações</h1>
+              <p class="summary" id="cobbleverseSummary">Carregando snapshot local da lista de spawns da Lumyverse...</p>
+            </div>
+
+            <div class="view-actions cobbleverse-actions">
+              <button class="secondary-button" id="cobbleverseGoPokedex" type="button">Ver recorte na Pokédex</button>
+            </div>
+          </div>
+
+          <div class="cobbleverse-source-line" id="cobbleverseSourceLine">
+            Fonte: Lumyverse Cobbleverse spawn list.
+          </div>
+
+          <div class="cobbleverse-stat-grid" id="cobbleverseStats"></div>
+
+          <div class="empty-state" id="cobbleverseEmptyState" hidden>
+            <strong>Nenhum spawn encontrado</strong>
+            <span>Ajuste busca, geração, raridade, fonte ou ambiente.</span>
+          </div>
+
+          <div class="cobbleverse-grid" id="cobbleverseGrid" aria-live="polite"></div>
+        </section>
+      </main>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <div class="detail-overlay" id="detailOverlay" hidden>
+      <aside class="detail-drawer" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+        <div class="detail-loading" id="detailLoading">
+          <span class="loader" aria-hidden="true"></span>
+          <strong>Carregando ficha...</strong>
+        </div>
+
+        <div class="detail-error" id="detailError" hidden>
+          <strong>Ficha indisponível</strong>
+          <span id="detailErrorMessage">Não consegui carregar a ficha detalhada pela PokéAPI agora.</span>
+          <button class="filter-chip" id="detailErrorClose" type="button">Voltar para a Pokédex</button>
+        </div>
+
+        <div class="detail-content" id="detailContent" hidden>
+          <div class="detail-toolbar">
+            <div>
+              <span class="detail-number" id="detailNumber"></span>
+              <h2 id="detailTitle"></h2>
+            </div>
+            <div class="detail-actions">
+              <button class="secondary-button" id="detailAddToCompare" type="button">Comparar</button>
+              <button class="primary-button" id="detailAddToTeam" type="button">Adicionar ao time</button>
+              <button class="icon-button" id="closeDetail" type="button" aria-label="Fechar ficha" title="Fechar ficha">
+                <svg aria-hidden="true" viewBox="0 0 24 24">
+                  <path d="m18 6-12 12M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="detail-scroll">
+            <section class="detail-hero" aria-label="Sprites oficiais">
+              <div class="art-card">
+                <span>Oficial</span>
+                <img id="officialSprite" alt="" />
+              </div>
+              <div class="art-card">
+                <span>Shiny</span>
+                <img id="shinySprite" alt="" />
+              </div>
+              <div class="detail-meta">
+                <div id="detailTypeRow" class="type-row"></div>
+                <dl class="meta-grid">
+                  <div>
+                    <dt>Altura</dt>
+                    <dd id="detailHeight"></dd>
+                  </div>
+                  <div>
+                    <dt>Peso</dt>
+                    <dd id="detailWeight"></dd>
+                  </div>
+                  <div>
+                    <dt>Habilidades</dt>
+                    <dd id="detailAbilities"></dd>
+                  </div>
+                </dl>
+              </div>
+            </section>
+
+            <section class="detail-section forms-section" id="formsSection" hidden>
+              <div class="section-title">
+                <h3>Formas alternativas</h3>
+                <span id="formsSummary"></span>
+              </div>
+              <div id="formsGrid" class="forms-grid" aria-live="polite"></div>
+            </section>
+
+            <section class="detail-section">
+              <div class="section-title">
+                <h3>Base stats</h3>
+                <span id="statTotal"></span>
+              </div>
+              <div class="stats-layout">
+                <div id="radarChart" class="radar-chart"></div>
+                <div id="statBars" class="stat-bars"></div>
+              </div>
+            </section>
+
+            <section class="detail-section">
+              <div class="section-title">
+                <h3>Cadeia de evolução</h3>
+              </div>
+              <div id="evolutionChain" class="evolution-chain"></div>
+            </section>
+
+            <section class="detail-section">
+              <div class="section-title">
+                <h3>Fraquezas e imunidades</h3>
+                <span>Defesa por tipo</span>
+              </div>
+              <div id="damageChart" class="damage-chart"></div>
+            </section>
+
+            <section class="detail-section">
+              <div class="section-title move-title">
+                <h3>Movimentos por jogo</h3>
+                <label for="moveVersionSelect">
+                  <span>Versão</span>
+                  <select id="moveVersionSelect"></select>
+                </label>
+              </div>
+              <div id="movesTable" class="moves-table"></div>
+            </section>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <template id="pokemonCardTemplate">
+      <article class="pokemon-card" tabindex="0">
+        <div class="card-topline">
+          <span class="pokemon-number"></span>
+          <span class="card-actions">
+            <button class="mini-icon-button compare-pokemon" type="button">
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M4 18V8m8 10V4m8 14v-7" />
+              </svg>
+            </button>
+            <button class="mini-icon-button add-to-team" type="button">
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+            </button>
+            <span class="generation-tag"></span>
+          </span>
+        </div>
+        <div class="sprite-stage">
+          <img class="pokemon-sprite" alt="" loading="lazy" />
+        </div>
+        <div class="card-body">
+          <h2 class="pokemon-name"></h2>
+          <div class="type-row"></div>
+        </div>
+      </article>
+    </template>
+
+    <template id="evolutionStageTemplate">
+      <div class="evolution-stage">
+        <img alt="" loading="lazy" />
+        <span></span>
+      </div>
+    </template>
+
+    <script src="app.js?v=12" defer></script>
+  </body>
+</html>
